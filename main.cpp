@@ -1,6 +1,7 @@
 // Cinematic Kill + Counter, plugin AML untuk GTA SA Android 32-bit
 #include <mod/amlmod.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <time.h>
 
 MYMOD(net.gw.cinekill, CineKill, 0.1, gw)
@@ -40,7 +41,7 @@ DECL_HOOKv(RegisterKill, const void* ped, int weapon, bool headshot, int player)
     cineEnd = Now() + (headshot ? 1.6 : 0.8);
 }
 
-// attacker tidak dipakai: selama counter aktif, damage ke player dibatalkan
+// selama counter aktif, damage ke player dibatalkan
 DECL_HOOKv(DamageResponse, void* self, void* ped, void* response, bool speak) {
     if (ped == FindPlayerPed(-1) && Now() < counterEnd) return;
     DamageResponse(self, ped, response, speak);
@@ -77,7 +78,6 @@ DECL_HOOKv(HudDraw) {
               : stamina >= 30.0f ? CRGBA{ 200, 40, 40, 180 }
                                  : CRGBA{ 90, 90, 90, 150 };
     DrawRect(b, col);
-    // bar stamina di bawah tombol
     Box(b.left, b.bottom + 6, b.right, b.bottom + 16, { 0, 0, 0, 180 });
     Box(b.left, b.bottom + 6, b.left + (b.right - b.left) * stamina / 100.0f,
         b.bottom + 16, { 60, 220, 90, 230 });
@@ -114,6 +114,14 @@ extern "C" void OnModLoad() {
     void* dmg    = (void*)aml->GetSym(lib, "_ZN26CPedDamageResponseCalculator21ComputeDamageResponseEP4CPedR18CPedDamageResponseb");
     void* hud    = (void*)aml->GetSym(lib, "_ZN4CHud4DrawEv");
     void* touch  = (void*)aml->GetSym(lib, "_Z14AND_TouchEventiiii");
+
+    FILE* f = fopen("/sdcard/Android/data/com.rockstargames.gtasa/files/cinekill.txt", "w");
+    if (f) {
+        fprintf(f, "draw=%d find=%d scale=%d screen=%d kill=%d dmg=%d hud=%d touch=%d\n",
+                !!draw, !!find, !!scale, !!screen, !!kill, !!dmg, !!hud, !!touch);
+        fclose(f);
+    }
+
     if (!draw || !find || !scale || !screen || !kill || !dmg || !hud || !touch) return;
 
     DrawRect = (void (*)(const CRect&, const CRGBA&))draw;
